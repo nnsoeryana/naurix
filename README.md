@@ -193,6 +193,8 @@ Open **Skills** in the sidebar (or ⌘K → *Agent skills*). A skill is a folder
 4. **Check for updates** (Git sources: downloads again; folders: re-reads). You see which files were added, changed or removed, plus any *new* warnings, and the old version is kept: **Switch to previous version** goes back.
 5. **Uninstall** removes Naurix's links, its stored copy and its record. Your original folder or repository is never touched, and a link you replaced yourself is left alone.
 
+**Built-in skills:** `natural-writing` and `frontend-assessment` ship with the app and appear in the list on first start, not linked to any agent. `frontend-assessment` guides a time-boxed frontend coding assessment; see the [playbook](docs/ASSESSMENT_PLAYBOOK.md).
+
 **Honest limit:** Naurix places the link where the agent's documentation says skills live, but it has **not verified** that each agent then loads a symlinked skill (the launcher shows this as *Link only, not verified*). Some agents also read each other's folders, so a skill can appear in more than one agent.
 
 ### Git status
@@ -313,7 +315,7 @@ Tokens live in `src/index.css`; the terminal palette in `src/features/terminal/t
 
 ## Documents
 
-[Product Vision](docs/PRODUCT_VISION.md) · [PRD](docs/PRD.md) · [Technical Design](docs/TECHNICAL_DESIGN.md) · [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) · [Performance & Compatibility](docs/PERFORMANCE_AND_COMPATIBILITY.md) · [ADRs](docs/adr/README.md) · [Agent instructions](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Product Vision](docs/PRODUCT_VISION.md) · [PRD](docs/PRD.md) · [Technical Design](docs/TECHNICAL_DESIGN.md) · [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) · [Performance & Compatibility](docs/PERFORMANCE_AND_COMPATIBILITY.md) · [ADRs](docs/adr/README.md) · [Frontend assessment playbook](docs/ASSESSMENT_PLAYBOOK.md) · [Agent instructions](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Principles
 
