@@ -582,3 +582,52 @@ fn trusted_repositories_can_be_listed_and_revoked() {
     );
     assert_eq!(db.get_setting("app.settings").unwrap(), None);
 }
+
+/// The incremental-commit loop of a coding assessment (docs/ASSESSMENT_PLAYBOOK.md): Naurix shows the
+/// change and its diff, the user (or their agent) commits in a terminal, and the next refresh shows a
+/// clean tree at the new HEAD. Naurix itself never adds, commits or rewrites anything.
+#[test]
+fn an_edit_commit_refresh_cycle_is_reported_and_only_the_users_commits_exist() {
+    let r = repo("cycle");
+    let commits = |r: &Path| g(r, &["rev-list", "--count", "HEAD"]);
+    assert_eq!(commits(&r), "1");
+
+    write(&r.join("a.txt"), "one\nfeature\n");
+    write(
+        &r.join("src/Filter.tsx"),
+        "export const Filter = () => null;\n",
+    );
+    let s = st(&r);
+    assert_eq!((s.counts.unstaged, s.counts.untracked), (1, 1));
+    assert!(git::diff(&r, "a.txt", None, Area::Unstaged, &never)
+        .unwrap()
+        .text
+        .contains("+feature"));
+    let before = s.head_oid.clone();
+
+    // The user's own commit, made in a terminal, staging only the task's files.
+    g(&r, &["add", "a.txt"]);
+    g(&r, &["commit", "-q", "-m", "feat: add feature line"]);
+    let s = st(&r);
+    assert_ne!(s.head_oid, before, "the refresh sees the new HEAD");
+    assert_eq!(
+        (s.counts.staged, s.counts.unstaged, s.counts.untracked),
+        (0, 0, 1),
+        "the file left out of the commit is still reported"
+    );
+    entry(&s, "src/");
+
+    g(&r, &["add", "src/Filter.tsx"]);
+    g(&r, &["commit", "-q", "-m", "feat: add filter component"]);
+    let s = st(&r);
+    assert!(s.entries.is_empty());
+    assert_eq!(
+        commits(&r),
+        "3",
+        "only the two commits the user made, nothing added by Naurix"
+    );
+    assert_eq!(
+        g(&r, &["log", "--format=%s", "-2"]),
+        "feat: add filter component\nfeat: add feature line"
+    );
+}
