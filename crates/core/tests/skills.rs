@@ -578,21 +578,51 @@ fn builtin_skill_is_seeded_once_unlinked_and_not_readded_after_uninstall() {
     st.seed_builtin();
     st.seed_builtin(); // idempotent
     let all = st.list().unwrap();
-    assert_eq!(all.len(), 1);
-    let s = &all[0];
-    assert_eq!(s.slug, "natural-writing");
-    assert_eq!(s.source_kind, SourceKind::Builtin);
-    assert!(
-        st.links(&s.id).unwrap().is_empty(),
-        "seeding must not link into any agent"
-    );
-    assert!(st.current_path(&s.id).join("SKILL.md").is_file());
-    assert!(st.check_update(&s.id).unwrap().up_to_date);
+    let mut slugs: Vec<&str> = all.iter().map(|s| s.slug.as_str()).collect();
+    slugs.sort();
+    assert_eq!(slugs, ["frontend-assessment", "natural-writing"]);
+    for s in &all {
+        assert_eq!(s.source_kind, SourceKind::Builtin);
+        assert!(
+            st.links(&s.id).unwrap().is_empty(),
+            "seeding must not link into any agent"
+        );
+        assert!(st.current_path(&s.id).join("SKILL.md").is_file());
+        assert!(st.check_update(&s.id).unwrap().up_to_date);
+    }
 
-    st.uninstall(&s.id).unwrap();
+    let removed = all.iter().find(|s| s.slug == "natural-writing").unwrap();
+    st.uninstall(&removed.id).unwrap();
     st.seed_builtin();
-    assert!(
-        st.list().unwrap().is_empty(),
-        "a removed built-in skill stays removed"
+    let left: Vec<String> = st.list().unwrap().into_iter().map(|s| s.slug).collect();
+    assert_eq!(
+        left,
+        ["frontend-assessment"],
+        "a removed built-in skill stays removed, the others are untouched"
     );
+}
+
+#[test]
+fn frontend_assessment_skill_has_metadata_and_no_risk_flags() {
+    let e = env("builtin-fa");
+    let st = e.store();
+    st.seed_builtin();
+    let s = st
+        .list()
+        .unwrap()
+        .into_iter()
+        .find(|s| s.slug == "frontend-assessment")
+        .expect("seeded");
+    assert_eq!(s.name, "frontend-assessment");
+    let d = s.description.as_deref().unwrap_or("");
+    assert!(d.contains("frontend") && d.len() > 80, "description: {d}");
+    assert!(s.flags.is_empty(), "unexpected risk flags: {:?}", s.flags);
+    let text = std::fs::read_to_string(st.current_path(&s.id).join("SKILL.md")).unwrap();
+    for stage in 1..=7 {
+        assert!(
+            text.contains(&format!("## Stage {stage}")),
+            "stage {stage} missing"
+        );
+    }
+    assert!(text.contains("## Context Snapshot"));
 }

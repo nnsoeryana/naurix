@@ -12,10 +12,16 @@ pub struct BuiltinSkill {
     pub skill_md: &'static str,
 }
 
-pub const BUILTIN: &[BuiltinSkill] = &[BuiltinSkill {
-    slug: "natural-writing",
-    skill_md: include_str!("../../resources/skills/natural-writing/SKILL.md"),
-}];
+pub const BUILTIN: &[BuiltinSkill] = &[
+    BuiltinSkill {
+        slug: "natural-writing",
+        skill_md: include_str!("../../resources/skills/natural-writing/SKILL.md"),
+    },
+    BuiltinSkill {
+        slug: "frontend-assessment",
+        skill_md: include_str!("../../resources/skills/frontend-assessment/SKILL.md"),
+    },
+];
 
 pub fn find(slug: &str) -> Option<&'static BuiltinSkill> {
     BUILTIN.iter().find(|b| b.slug == slug)
