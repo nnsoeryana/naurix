@@ -295,3 +295,59 @@ fn exports_hold_only_the_notes_text_and_dates() {
     );
     assert!(!md.contains(&ws));
 }
+
+/// The `frontend-assessment` skill asks agents to print a Context Snapshot that the user saves as a note
+/// and inserts into other sessions of the same workspace. A realistic snapshot must fit the note limits,
+/// pass the secret scanner (it talks about auth, tokens and commands), be found by search, and stay in
+/// its workspace.
+#[test]
+fn an_assessment_context_snapshot_is_accepted_searchable_and_stays_in_its_workspace() {
+    let (db, ws) = setup();
+    let other = db
+        .create_workspace(std::env::temp_dir().to_str().unwrap())
+        .unwrap()
+        .id;
+    let m = MemoryStore::new(&db);
+    m.set_enabled(&ws, true).unwrap();
+    m.set_enabled(&other, true).unwrap();
+
+    let mut body = String::from(
+        "# Assessment context — shop-ui — after Stage 5\n\n\
+## Overview\nA React product list. The task adds filtering, sorting and a cart badge.\n\n\
+## Stack\nReact 19, TypeScript, Vite, Tailwind, Zustand, Vitest + Testing Library, Playwright, pnpm.\n\n\
+## Commands (verified source)\n- install: pnpm install (pnpm-lock.yaml)\n- test: pnpm test (package.json scripts)\n\
+- lint: pnpm lint (package.json scripts)\n- typecheck: pnpm typecheck (package.json scripts)\n- build: pnpm build (package.json scripts)\n\n\
+## Important files\n- src/features/products/ProductList.tsx — list to filter\n- src/api/auth.ts — attaches the auth token header; not changed\n\n\
+## Requirements and acceptance criteria\n- R1 Filter by category\n  - AC1.1 Selecting a category shows only its products — done\n\n\
+## Decisions and assumptions\n- Keep the filter in the URL query so reload keeps it.\n- The password field is out of scope.\n\n\
+## Task progress\n- [x] Category filter — 3f9c2ab\n- [ ] Sorting\n\n\
+## Test results (observed in this session)\n- pnpm test — passed — Tests 42 passed (42)\n- pnpm build — failed — TS2322 in Sort.tsx\n",
+    );
+    // Pad towards the size the skill allows (under 6,000 characters) with ordinary progress lines.
+    while body.len() < 5_800 {
+        body.push_str("- [ ] Follow-up check on keyboard focus order in the filter panel\n");
+    }
+    assert!(body.chars().count() <= 6_000);
+
+    let note = m
+        .save(&ws, None, "Assessment — Stage 5", &body)
+        .expect("a context snapshot must not be refused");
+    assert_eq!(
+        note.body,
+        body.trim_end(),
+        "stored as written, trailing whitespace trimmed"
+    );
+
+    assert_eq!(
+        titles(&m.list(&ws, Some("acceptance criteria")).unwrap()),
+        ["Assessment — Stage 5"]
+    );
+    assert_eq!(
+        titles(&m.list(&ws, Some("assessment")).unwrap()),
+        ["Assessment — Stage 5"]
+    );
+    assert!(
+        m.list(&other, Some("assessment")).unwrap().is_empty(),
+        "another workspace never sees it"
+    );
+}
