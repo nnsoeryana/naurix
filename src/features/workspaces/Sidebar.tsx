@@ -1,6 +1,7 @@
 import { IconBolt, IconFlow, IconFolder, IconNote, IconGear, IconGit, IconHome, IconPencil, IconPlug, IconPlus, IconClose, IconShield } from "../../components/icons";
 import { IS_MAC, SHORTCUTS } from "../../shortcuts";
 import { useStore } from "../../state/store";
+import { SidebarSection } from "../../components/SidebarSection";
 import markUrl from "../../assets/naurix-mark.svg";
 import { AgentSessions } from "../agents/AgentSessions";
 import { NaurixCompanion } from "../naurix/components/NaurixCompanion";
@@ -33,31 +34,29 @@ export function Sidebar() {
           <IconHome className={view === "home" ? "text-purple" : ""} /> Home
         </button>
 
-        <div className="flex items-center">
-          <div className={`${row} flex-1 text-muted`}>
-            <IconFolder /> Projects
-          </div>
-          <button className="rounded p-1 text-faint hover:bg-raised hover:text-cloud" onClick={() => void add()} title={`Open project folder (${SHORTCUTS.addWorkspace.label})`} aria-label="Open project folder">
-            <IconPlus />
-          </button>
-        </div>
-        <ul className="mb-1 ml-3 border-l border-line pl-2">
-          {workspaces.map((w) => (
-            <li key={w.id} className={`group flex items-center rounded-lg px-2 py-1 ${w.id === activeId ? "bg-raised text-cloud" : "text-muted hover:bg-raised/60"}`}>
-              <button className="min-w-0 flex-1 text-left" onClick={() => select(w.id)} title={w.rootPath}>
-                <div className="flex items-center gap-1 truncate text-[13px]">
-                  {!w.available && <span className="text-warning" title="Folder not found">⚠</span>}
-                  <span className="truncate">{w.name}</span>
-                </div>
-              </button>
-              <span className="invisible flex gap-0.5 group-hover:visible">
-                <button aria-label={`Rename ${w.name}`} className="rounded p-1 text-faint hover:bg-line hover:text-cloud" onClick={() => rename(w.id)}><IconPencil /></button>
-                <button aria-label={`Remove ${w.name}`} className="rounded p-1 text-faint hover:bg-line hover:text-cloud" onClick={() => remove(w.id)}><IconClose /></button>
-              </span>
-            </li>
-          ))}
-          {workspaces.length === 0 && <li className="px-2 py-1 text-xs text-faint">No projects yet</li>}
-        </ul>
+        <SidebarSection id="projects" icon={<IconFolder />} label="Projects" count={workspaces.length} action={
+            <button className="rounded p-1 text-faint hover:bg-raised hover:text-cloud" onClick={() => void add()} title={`Open project folder (${SHORTCUTS.addWorkspace.label})`} aria-label="Open project folder">
+              <IconPlus />
+            </button>
+        }>
+          <ul className="mb-1 ml-3 border-l border-line pl-2">
+            {workspaces.map((w) => (
+              <li key={w.id} className={`group flex items-center rounded-lg px-2 py-1 ${w.id === activeId ? "bg-raised text-cloud" : "text-muted hover:bg-raised/60"}`}>
+                <button className="min-w-0 flex-1 text-left" onClick={() => select(w.id)} title={w.rootPath}>
+                  <div className="flex items-center gap-1 truncate text-[13px]">
+                    {!w.available && <span className="text-warning" title="Folder not found">⚠</span>}
+                    <span className="truncate">{w.name}</span>
+                  </div>
+                </button>
+                <span className="invisible flex gap-0.5 group-hover:visible">
+                  <button aria-label={`Rename ${w.name}`} className="rounded p-1 text-faint hover:bg-line hover:text-cloud" onClick={() => rename(w.id)}><IconPencil /></button>
+                  <button aria-label={`Remove ${w.name}`} className="rounded p-1 text-faint hover:bg-line hover:text-cloud" onClick={() => remove(w.id)}><IconClose /></button>
+                </span>
+              </li>
+            ))}
+            {workspaces.length === 0 && <li className="px-2 py-1 text-xs text-faint">No projects yet</li>}
+          </ul>
+        </SidebarSection>
 
         <AgentSessions />
 

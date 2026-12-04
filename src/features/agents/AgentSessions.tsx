@@ -1,4 +1,5 @@
 import { IconBot, IconPlus, IconStop } from "../../components/icons";
+import { SidebarSection } from "../../components/SidebarSection";
 import { SHORTCUTS } from "../../shortcuts";
 import { paneIds } from "../layout/layout";
 import { useStore } from "../../state/store";
@@ -28,15 +29,11 @@ export function AgentSessions() {
   );
 
   return (
-    <>
-      <div className="flex items-center">
-        <div className="flex flex-1 items-center gap-2.5 px-2.5 py-1.5 text-sm text-muted">
-          <IconBot /> Agents
-        </div>
+    <SidebarSection id="agents" icon={<IconBot />} label="Agents" count={items.length} action={
         <button className="rounded p-1 text-faint hover:bg-raised hover:text-cloud disabled:opacity-40" disabled={!wsId} onClick={() => launcher(true)} title={`Launch AI agent (${SHORTCUTS.launchAgent.label})`} aria-label="Launch AI agent">
           <IconPlus />
         </button>
-      </div>
+    }>
       <ul className="mb-1 ml-3 border-l border-line pl-2">
         {items.length === 0 && <li className="px-2 py-1 text-xs text-faint">No agents running</li>}
         {items.map((i) => (
@@ -56,6 +53,6 @@ export function AgentSessions() {
           </li>
         ))}
       </ul>
-    </>
+    </SidebarSection>
   );
 }
