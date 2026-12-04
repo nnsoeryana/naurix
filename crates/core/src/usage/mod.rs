@@ -5,6 +5,8 @@
 
 pub mod claude;
 pub mod follow;
+pub mod price;
+pub mod query;
 pub mod store;
 
 use crate::persistence::{iso8601_utc_now, new_id};

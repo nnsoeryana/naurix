@@ -12,6 +12,7 @@ mod security;
 mod settings;
 mod skills;
 mod terminal;
+mod usage;
 mod workflow;
 mod workspace;
 mod worktree;
@@ -209,6 +210,9 @@ pub fn run() {
             workspace::workspace_open,
             workspace::workspace_remove,
             workspace::session_recent,
+            usage::usage_report,
+            usage::usage_prices,
+            usage::usage_prices_save,
             memory::memory_status,
             memory::memory_set_enabled,
             memory::memory_list,

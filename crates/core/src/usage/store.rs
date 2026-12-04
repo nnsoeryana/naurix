@@ -5,7 +5,7 @@ use crate::persistence::{Db, DbError};
 use rusqlite::params;
 
 pub struct UsageStore<'a> {
-    db: &'a Db,
+    pub(super) db: &'a Db,
 }
 
 impl<'a> UsageStore<'a> {

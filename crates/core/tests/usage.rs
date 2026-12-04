@@ -193,3 +193,77 @@ fn a_running_session_stores_usage_written_just_before_it_exits() {
     assert!(!hub.list()[0].record_id.is_empty());
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn one_report_serves_every_level_with_filters_partial_totals_and_cost() {
+    use naurix_core::usage::{price::Prices, query::Filter};
+    let (db, ws, s) = db_with_session();
+    let store = UsageStore::new(&db);
+    let mut recs = records();
+    recs[0].model = Some("claude-sonnet-5-5".into());
+    for r in &recs {
+        store.upsert(&s, &ws, "claude-code", r).unwrap();
+    }
+    let p = Prices::default();
+    let all = store.report(&Filter::default(), &p, 0).unwrap();
+    let one = store
+        .report(
+            &Filter {
+                session_id: Some(s.clone()),
+                ..Filter::default()
+            },
+            &p,
+            0,
+        )
+        .unwrap();
+    assert_eq!(all.totals, one.totals);
+    assert_eq!(all.totals.counts.input, Some(7));
+    assert_eq!(all.totals.counts.cache_read, Some(100));
+    assert!(
+        all.totals.partial,
+        "the second reply reports no cache counts"
+    );
+    assert_eq!(all.sessions, 1);
+    assert_eq!(
+        all.rows.iter().map(|r| r.prompt).collect::<Vec<_>>(),
+        [Some(2), Some(1)]
+    );
+    assert!(all.cost.usd.unwrap() > 0.0 && all.cost.partial);
+    for f in [
+        Filter {
+            model: Some("model-b".into()),
+            ..Filter::default()
+        },
+        Filter {
+            since: Some("2026-12-04T01:04".into()),
+            ..Filter::default()
+        },
+    ] {
+        let r = store.report(&f, &p, 0).unwrap();
+        assert_eq!(r.totals.total, Some(12));
+        assert_eq!(r.cost.usd, None, "model-b has no price");
+    }
+    let none = store
+        .report(
+            &Filter {
+                agent_id: Some("x".into()),
+                ..Filter::default()
+            },
+            &p,
+            0,
+        )
+        .unwrap();
+    assert_eq!(none.totals.total, None);
+}
+
+#[test]
+fn bad_prices_are_rejected() {
+    use naurix_core::usage::price::Prices;
+    let db = Db::open_in_memory().unwrap();
+    for bad in [-1.0, f64::NAN] {
+        let mut p = Prices::default();
+        p.list[0].input = bad;
+        assert!(p.save(&db).is_err());
+    }
+    assert_eq!(Prices::load(&db), Prices::default());
+}
