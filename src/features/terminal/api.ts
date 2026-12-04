@@ -18,6 +18,7 @@ export type LiveSession = {
   workspaceId: string;
   kind: "terminal" | "agent";
   title: string;
+  recordId: string;
   adapterId: string | null;
   startedAt: string;
   /** The branch of the Naurix-created worktree this session runs in, if any. */

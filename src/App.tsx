@@ -16,6 +16,8 @@ import { SkillsManager } from "./features/skills/SkillsManager";
 import { WorkflowsView } from "./features/workflows/WorkflowsView";
 import { MemoryView } from "./features/memory/MemoryView";
 import { SecurityView } from "./features/security/SecurityView";
+import { SessionPanel } from "./features/usage/SessionPanel";
+import { UsageView } from "./features/usage/UsageView";
 import { ContextMenu } from "./features/terminal/ContextMenu";
 import { Sidebar } from "./features/workspaces/Sidebar";
 import { SHORTCUTS, clipboardShortcut, matchShortcut, tabIndexShortcut } from "./shortcuts";
@@ -79,6 +81,17 @@ export default function App() {
     };
   }, []);
 
+  // Token usage was stored (ADR 0033): ids only; views re-read.
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void listen<{ session: number; recordId: string }>("usage://changed", (e) => useStore.getState().usageChanged(e.payload.session, e.payload.recordId)).then((u) => (gone ? u() : (off = u)));
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
+
   // Git status is refreshed on events only (never on a timer): when the window regains focus.
   useEffect(() => {
     const onFocus = () => void useStore.getState().refreshGit();
@@ -127,7 +140,7 @@ export default function App() {
       if (idx === null && id === null && clip === null) return;
       e.preventDefault();
       e.stopPropagation();
-      if (st.dialog || st.launcherOpen || st.contextMenu) return; // modal dialogs own the keyboard
+      if (st.dialog || st.launcherOpen || st.contextMenu || st.usagePanel) return; // modal dialogs own the keyboard
       if (clip) {
         const sp = activeSpace(st);
         const pane = sp?.tabs.find((t) => t.id === sp.activeTabId)?.activePaneId;
@@ -152,6 +165,7 @@ export default function App() {
       <CommandPalette />
       <ContextMenu />
       <AgentLauncher />
+      <SessionPanel />
       <DialogHost />
     </div>
   );
@@ -169,8 +183,9 @@ function Main() {
   const showWorkflows = view === "workflows";
   const showMemory = view === "memory";
   const showSecurity = view === "security";
+  const showUsage = view === "usage";
   const showSettings = view === "settings";
-  const showHome = !showMcp && !showSkills && !showGit && !showWorkflows && !showMemory && !showSecurity && !showSettings && (view === "home" || !space || space.tabs.length === 0);
+  const showHome = !showMcp && !showSkills && !showGit && !showWorkflows && !showMemory && !showSecurity && !showUsage && !showSettings && (view === "home" || !space || space.tabs.length === 0);
 
   return (
     <main className="flex min-w-0 flex-1 flex-col">
@@ -178,7 +193,7 @@ function Main() {
       <div className="relative min-h-0 flex-1 bg-terminal">
         {/* Every tab of every workspace stays mounted so terminals keep their buffers; hidden ones use display:none. */}
         {Object.entries(spaces).flatMap(([wsId, sp]) =>
-          sp.tabs.map((t) => <PaneTree key={t.id} wsId={wsId} tab={t} visible={!showHome && !showMcp && !showSkills && !showGit && !showWorkflows && !showMemory && !showSecurity && !showSettings && wsId === activeId && t.id === sp.activeTabId} />),
+          sp.tabs.map((t) => <PaneTree key={t.id} wsId={wsId} tab={t} visible={!showHome && !showMcp && !showSkills && !showGit && !showWorkflows && !showMemory && !showSecurity && !showUsage && !showSettings && wsId === activeId && t.id === sp.activeTabId} />),
         )}
         {showHome && <Home />}
         {showMcp && <McpManager />}
@@ -187,6 +202,7 @@ function Main() {
         {showWorkflows && <WorkflowsView />}
         {showMemory && <MemoryView />}
         {showSecurity && <SecurityView />}
+        {showUsage && <UsageView />}
         {showSettings && <SettingsView />}
       </div>
     </main>

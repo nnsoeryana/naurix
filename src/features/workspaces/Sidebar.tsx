@@ -1,4 +1,4 @@
-import { IconBolt, IconFlow, IconFolder, IconNote, IconGear, IconGit, IconHome, IconPencil, IconPlug, IconPlus, IconClose, IconShield } from "../../components/icons";
+import { IconBolt, IconChart, IconFlow, IconFolder, IconNote, IconGear, IconGit, IconHome, IconPencil, IconPlug, IconPlus, IconClose, IconShield } from "../../components/icons";
 import { IS_MAC, SHORTCUTS } from "../../shortcuts";
 import { useStore } from "../../state/store";
 import { SidebarSection } from "../../components/SidebarSection";
@@ -82,6 +82,10 @@ export function Sidebar() {
 
         <button className={`${row} ${view === "git" ? "bg-purple/20 text-cloud" : "text-muted hover:bg-raised/60"}`} onClick={() => setView("git")}>
           <IconGit className={view === "git" ? "text-purple" : ""} /> Git
+        </button>
+
+        <button className={`${row} ${view === "usage" ? "bg-purple/20 text-cloud" : "text-muted hover:bg-raised/60"}`} onClick={() => setView("usage")}>
+          <IconChart className={view === "usage" ? "text-purple" : ""} /> Usage
         </button>
 
         <button className={`${row} ${view === "settings" ? "bg-purple/20 text-cloud" : "text-muted hover:bg-raised/60"}`} onClick={() => setView("settings")}>

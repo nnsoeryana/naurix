@@ -527,3 +527,13 @@ Izin akses folder macOS: macOS bisa menanyakan akses ke Downloads, Documents, at
 ---
 
 *Dokumen teknis lengkap: [`NAURIX_OVERVIEW.md`](NAURIX_OVERVIEW.md). Keputusan arsitektur: folder [`adr/`](adr/).*
+
+## Pemakaian token (Usage)
+
+Mati secara default. Nyalakan di **Settings → AI Agents → Claude Code: track token usage**, lalu setujui ulang perintah peluncurannya.
+
+- Badge di daftar Agents menampilkan total token prompt terakhir; klik untuk melihat rincian sesi.
+- Menu **Usage** menampilkan total per proyek atau semua proyek, dengan filter waktu, agent, dan model.
+- Naurix membaca log sesi Claude Code dan hanya menyimpan jumlah token, model, waktu, dan id. Isi percakapan tidak disimpan. Menghapus proyek ikut menghapus datanya.
+- Biaya hanyalah perkiraan dari tabel harga yang bisa diubah di Settings; bukan tagihan.
+- Keterbatasan: hanya Claude Code (macOS/Unix); `/clear` belum diuji dan pencatatan bisa berhenti setelahnya; biaya compaction tidak dihitung; peluncuran dengan `--resume`/`--continue` tidak dicatat.

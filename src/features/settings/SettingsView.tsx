@@ -1,3 +1,4 @@
+import { PriceSettings } from "../usage/PriceSettings";
 import { ApprovalsPanel } from "../approvals/ApprovalsPanel";
 import { OrphanWorktrees } from "../worktrees/OrphanWorktrees";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -129,6 +130,12 @@ export function SettingsView() {
                 <Toggle label={`Show what ${a.name} is doing`} checked={settings.agents.statusSignals.includes(a.id)} onChange={(v) => agentsCfg({ statusSignals: v ? [...settings.agents.statusSignals, a.id] : settings.agents.statusSignals.filter((x) => x !== a.id) })} />
               </Row>
             ))}
+            {agents.filter((a) => a.adapter?.capabilities.some((c) => c.feature === "usage_report" && c.level === "verified")).map((a) => (
+              <Row key={`usage-${a.id}`} label={`${a.name}: track token usage`} hint="Off by default. When on, Naurix starts this agent with its own session id and reads that session's log. The log holds your conversation; Naurix keeps only token counts, model, time and ids. Turning it on or off asks you to review the launch command again.">
+                <Toggle label={`Track token usage of ${a.name}`} checked={settings.agents.usageTracking.includes(a.id)} onChange={(v) => agentsCfg({ usageTracking: v ? [...settings.agents.usageTracking, a.id] : settings.agents.usageTracking.filter((x) => x !== a.id) })} />
+              </Row>
+            ))}
+            <PriceSettings />
             <p className="py-2 text-sm text-muted">Where each agent&apos;s program is found. Naurix never installs agents. Changing the executable asks you to review the command again.</p>
             {agents.map((a) => (
               <Row key={a.id} label={a.name} hint={a.kind === "custom" ? "Custom agent" : undefined}>

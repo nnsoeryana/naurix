@@ -6,6 +6,7 @@ const labels: Record<Capability["feature"], string> = {
   skills: "Skills",
   status_signals: "Task status (waiting / done)",
   session_resume: "Resume sessions",
+  usage_report: "Token usage",
 };
 
 function describe(c: Capability): { mark: string; text: string; tone: string } {

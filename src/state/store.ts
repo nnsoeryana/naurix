@@ -36,7 +36,7 @@ let gitInflight = false;
 let gitPending = false;
 const uid = (prefix: string) => `${prefix}${++counter}`;
 
-export type View = "home" | "terminal" | "mcp" | "skills" | "git" | "workflows" | "memory" | "security" | "settings";
+export type View = "home" | "terminal" | "mcp" | "skills" | "git" | "workflows" | "memory" | "security" | "usage" | "settings";
 
 type State = {
   loaded: boolean;
@@ -68,6 +68,14 @@ type State = {
   notice: string | null;
 
   setView: (v: View) => void;
+  /** Database id of each runtime session that may report usage (ADR 0033). */
+  usageRecords: Record<number, string>;
+  /** Bumped when stored usage changes; views re-read. */
+  usageTick: number;
+  /** Database id of the session whose usage is open. */
+  usagePanel: string | null;
+  usageChanged: (session: number, recordId: string) => void;
+  openUsagePanel: (recordId: string | null) => void;
   git: { workspaceId: string | null; result: StatusResult | null; error: string | null; loading: boolean };
   refreshGit: () => Promise<void>;
   trustRepo: () => Promise<void>;
@@ -289,6 +297,12 @@ export const useStore = create<State>()((set, get) => {
         return k?.type === "agent" ? { paneKinds: { ...st.paneKinds, [paneId]: { ...k, branch } } } : {};
       }),
 
+    usageRecords: {},
+    usageTick: 0,
+    usagePanel: null,
+    usageChanged: (session, recordId) => set((st) => ({ usageTick: st.usageTick + 1, usageRecords: { ...st.usageRecords, [session]: recordId } })),
+    openUsagePanel: (usagePanel) => set({ usagePanel }),
+
     setView: (view) => {
       set({ view });
       if (view === "git") void get().refreshGit();
@@ -318,6 +332,7 @@ export const useStore = create<State>()((set, get) => {
           const known = new Set(get().workspaces.map((w) => w.id));
           const have = sessionRegistry.ids();
           for (const k of Object.values(get().paneKinds)) if (k.sessionId !== undefined) have.add(k.sessionId);
+          set((st) => ({ usageRecords: { ...st.usageRecords, ...Object.fromEntries(live.map((l) => [l.id, l.recordId])) } }));
           for (const it of planReattach(live, known)) {
             if (have.has(it.sessionId)) continue;
             adopt(it, live);

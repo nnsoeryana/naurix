@@ -4,6 +4,7 @@ import { SHORTCUTS } from "../../shortcuts";
 import { paneIds } from "../layout/layout";
 import { useStore } from "../../state/store";
 import { sessionRegistry } from "../terminal/registry";
+import { UsageBadge } from "../usage/UsageBadge";
 import { agentStatus } from "./status";
 
 const dot: Record<string, string> = { Starting: "bg-warning", Running: "bg-teal", Exited: "bg-faint", Failed: "bg-danger", Working: "bg-teal", "Waiting for approval": "bg-warning", "Waiting for input": "bg-faint", "Turn finished": "bg-faint" };
@@ -25,7 +26,7 @@ export function AgentSessions() {
   const items = (space?.tabs ?? []).flatMap((t) =>
     paneIds(t.layout)
       .filter((p) => kinds[p]?.type === "agent")
-      .map((p) => ({ paneId: p, name: (kinds[p] as { name: string }).name, branch: (kinds[p] as { branch?: string }).branch, status: agentStatus(states[p], signals[sessionRegistry.get(p) ?? (kinds[p] as { sessionId?: number }).sessionId ?? -1]) })),
+      .map((p) => ({ paneId: p, session: sessionRegistry.get(p) ?? (kinds[p] as { sessionId?: number }).sessionId, name: (kinds[p] as { name: string }).name, branch: (kinds[p] as { branch?: string }).branch, status: agentStatus(states[p], signals[sessionRegistry.get(p) ?? (kinds[p] as { sessionId?: number }).sessionId ?? -1]) })),
   );
 
   return (
@@ -47,6 +48,7 @@ export function AgentSessions() {
               {i.branch && <span className="max-w-[7rem] shrink truncate rounded bg-raised px-1 font-mono text-[10px] text-faint" title={`Running in its own worktree on ${i.branch}`} data-worktree-branch>⎇ {i.branch.replace(/^naurix\//, "")}</span>}
               <span className="ml-auto shrink-0 text-[10px] text-faint" data-agent-status>{i.status.label}</span>
             </button>
+            {i.session !== undefined && <UsageBadge session={i.session} />}
             <button aria-label={`Stop ${i.name}`} className="invisible rounded p-1 text-faint hover:bg-line hover:text-cloud group-hover:visible" onClick={() => close(i.paneId)} title="Stop and close">
               <IconStop />
             </button>

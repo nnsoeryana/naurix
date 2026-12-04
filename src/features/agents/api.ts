@@ -4,7 +4,7 @@ import type { ExitPayload } from "../terminal/api";
 import type { ApprovalRequest } from "../approvals/api";
 
 export type Capability = {
-  feature: "pty_launch" | "mcp_config" | "skills" | "status_signals" | "session_resume";
+  feature: "pty_launch" | "mcp_config" | "skills" | "status_signals" | "session_resume" | "usage_report";
   level: "verified" | "documented_only" | "documented_accepted" | "unsupported";
   evidence?: string;
   basis?: string;
