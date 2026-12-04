@@ -1,0 +1,9 @@
+{"type":"mode","mode":"default"}
+{"type":"user","promptId":"p1","timestamp":"2026-12-04T01:00:00.000Z","message":{"role":"user","content":"SECRET-PROMPT"}}
+{"type":"assistant","timestamp":"2026-12-04T01:00:01.000Z","message":{"id":"m1","model":"model-a","content":[{"type":"thinking","thinking":"SECRET-PROMPT"}],"usage":{"input_tokens":2,"output_tokens":10,"cache_read_input_tokens":100,"cache_creation_input_tokens":20}}}
+{"type":"assistant","timestamp":"2026-12-04T01:00:01.100Z","message":{"id":"m1","model":"model-a","content":[{"type":"text","text":"SECRET-PROMPT"}],"usage":{"input_tokens":2,"output_tokens":10,"cache_read_input_tokens":100,"cache_creation_input_tokens":20}}}
+{"type":"assistant","timestamp":"2026-12-04T01:00:01.200Z","message":{"id":"m1","model":"model-a","content":[],"usage":{"input_tokens":2,"output_tokens":10,"cache_read_input_tokens":100,"cache_creation_input_tokens":20}}}
+not json
+{"type":"user","promptId":"p1","message":{"role":"user","content":[{"type":"tool_result","content":"SECRET-PROMPT"}]}}
+{"type":"user","promptId":"p2","message":{"role":"user","content":"SECRET-PROMPT"}}
+{"type":"assistant","timestamp":"2026-12-04T01:05:00.000Z","message":{"id":"m2","model":"model-b","usage":{"input_tokens":5,"output_tokens":7}}}

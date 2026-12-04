@@ -261,6 +261,23 @@ const MIGRATIONS: &[&str] = &[
        INSERT INTO memory_fts(memory_fts, rowid, title, body) VALUES ('delete', old.rid, old.title, old.body);
        INSERT INTO memory_fts(rowid, title, body) VALUES (new.rid, new.title, new.body);
      END;",
+    // Token usage (ADR 0033): counts and ids only, never content.
+    "CREATE TABLE usage_events (
+       session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+       workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+       agent_id TEXT NOT NULL,
+       message_id TEXT NOT NULL,
+       model TEXT,
+       at TEXT NOT NULL,
+       prompt_id TEXT,
+       input INTEGER,
+       output INTEGER,
+       cache_read INTEGER,
+       cache_write INTEGER,
+       PRIMARY KEY (session_id, message_id)
+     );
+     CREATE INDEX usage_by_workspace ON usage_events(workspace_id, at);
+     CREATE INDEX usage_by_time ON usage_events(at);",
 ];
 
 pub struct Db {

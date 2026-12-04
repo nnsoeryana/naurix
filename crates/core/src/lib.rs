@@ -15,6 +15,7 @@ pub mod session;
 pub mod settings;
 pub mod signals;
 pub mod skills;
+pub mod usage;
 pub mod workflow;
 
 /// Static information about the running build.
