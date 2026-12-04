@@ -267,3 +267,9 @@ fn bad_prices_are_rejected() {
     }
     assert_eq!(Prices::load(&db), Prices::default());
 }
+
+#[test]
+fn a_reply_that_used_no_tokens_is_not_recorded() {
+    let line = r#"{"type":"assistant","timestamp":"t","message":{"id":"e","model":"<synthetic>","usage":{"input_tokens":0,"output_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}"#;
+    assert_eq!(Parser::default().line(line), None);
+}

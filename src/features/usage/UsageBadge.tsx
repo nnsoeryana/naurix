@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../../state/store";
 import { usageApi } from "./api";
-import { formatTokens } from "./model";
+import { formatTokens, latestPromptTotal } from "./model";
 
 /** The latest prompt's total for a running session; opens the session panel. */
 export function UsageBadge({ session }: { session: number }) {
@@ -12,7 +12,7 @@ export function UsageBadge({ session }: { session: number }) {
   useEffect(() => {
     if (!recordId) return;
     let gone = false;
-    usageApi.report({ sessionId: recordId }).then((r) => !gone && setLatest(r.rows[0]?.totals.total ?? null), () => {});
+    usageApi.report({ sessionId: recordId }).then((r) => !gone && setLatest(latestPromptTotal(r.rows)), () => {});
     return () => {
       gone = true;
     };

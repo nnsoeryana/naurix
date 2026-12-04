@@ -63,7 +63,7 @@ export function SessionPanel() {
           <ul className="max-h-60 overflow-auto">
             {report.rows.map((r, i) => (
               <li key={i} className="flex justify-between gap-3 border-t border-line py-1 text-xs">
-                <span>{r.prompt ? `Prompt ${r.prompt}` : "Prompt not reported"} · {new Date(r.at).toLocaleString()}</span>
+                <span>{r.prompt ? `Prompt ${r.prompt}` : "Prompt not reported"} · {r.model ?? "model not reported"} · {new Date(r.at).toLocaleString()}</span>
                 <span className="tabular-nums">{formatTokens(r.totals.total)}</span>
               </li>
             ))}

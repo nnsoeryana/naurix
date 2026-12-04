@@ -62,7 +62,16 @@ impl Parser {
                     cache_read: u.cache_read_input_tokens,
                     cache_write: u.cache_creation_input_tokens,
                 };
-                if counts == Counts::default() {
+                // Nothing reported, or nothing used (a locally written error reply).
+                if [
+                    counts.input,
+                    counts.output,
+                    counts.cache_read,
+                    counts.cache_write,
+                ]
+                .iter()
+                .all(|c| c.unwrap_or(0) == 0)
+                {
                     return None;
                 }
                 Some(UsageRecord {

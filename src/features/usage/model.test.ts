@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { formatCost, formatDuration, formatTokens, rangeFor } from "./model";
+import type { Row } from "./api";
+import { formatCost, formatDuration, formatTokens, latestPromptTotal, rangeFor } from "./model";
 
 test("missing is not zero", () => {
   expect(formatTokens(null)).toBe("Not reported");
@@ -22,4 +23,10 @@ test("preset and custom ranges", () => {
   const reversed = rangeFor("custom", now, { from: "2026-12-05", to: "2026-12-01" });
   expect(reversed.since! > reversed.until!).toBe(true);
   expect(rangeFor("custom", now, { from: "", to: "" })).toEqual({ since: null, until: null, hourly: false });
+});
+
+test("the latest prompt's total includes every model it used", () => {
+  const row = (prompt: number, total: number) => ({ prompt, totals: { total } }) as Row;
+  expect(latestPromptTotal([row(2, 5), row(2, 7), row(1, 100)])).toBe(12);
+  expect(latestPromptTotal([])).toBeNull();
 });

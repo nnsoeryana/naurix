@@ -1,4 +1,4 @@
-import type { Cost } from "./api";
+import type { Cost, Row } from "./api";
 
 export function formatTokens(n: number | null): string {
   if (n === null) return "Not reported";
@@ -32,4 +32,10 @@ export function rangeFor(preset: Preset, now: Date, custom?: { from: string; to:
   if (preset !== "custom") return { since: new Date(now.getTime() - HOURS[preset] * 3_600_000).toISOString(), until: null, hourly: preset === "24h" };
   // The end date includes that whole day.
   return { since: localDay(custom?.from ?? "", 0), until: localDay(custom?.to ?? "", 1), hourly: false };
+}
+
+/** Rows are newest first and split by model; the latest prompt is all rows sharing the first one's number. */
+export function latestPromptTotal(rows: Row[]): number | null {
+  const parts = rows.filter((r) => r.prompt === rows[0].prompt).map((r) => r.totals.total).filter((t) => t !== null);
+  return parts.length ? parts.reduce((a, b) => a + b, 0) : null;
 }
