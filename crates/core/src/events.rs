@@ -33,6 +33,12 @@ pub enum Event {
         run_id: String,
         workspace_id: String,
     },
+    /// New token usage was stored for a session (ADR 0033). Ids only; re-read the totals.
+    UsageChanged {
+        session: SessionId,
+        record_id: String,
+        workspace_id: String,
+    },
     /// An agent reported its status (ADR 0029). Only the fixed kind and the time; never content.
     SessionStatus {
         session: SessionId,

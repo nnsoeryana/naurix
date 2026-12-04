@@ -59,7 +59,7 @@ impl Launcher for ShellLauncher {
         if self.terminals.ensure_agent_slot().is_err() {
             return Err(LaunchProblem::Busy);
         }
-        let (launch, spool) = crate::agent::build_launch(
+        let (launch, followed) = crate::agent::build_launch(
             &self.db,
             &self.secrets,
             &self.data_dir,
@@ -70,32 +70,14 @@ impl Launcher for ShellLauncher {
             None,
         )
         .map_err(|_| LaunchProblem::Failed)?;
-        let cleanup = |p: &Option<PathBuf>| {
-            if let Some(p) = p {
-                let _ = std::fs::remove_file(p);
-            }
-        };
-        match self
+        let started = self
             .terminals
-            .start(workspace_id, launch, 24, 80, |_| false)
-        {
-            Ok(id) => {
-                if let Some(sp) = &spool {
-                    if self.terminals.watch_status(id, sp.clone()).is_err() {
-                        cleanup(&spool);
-                    }
-                }
-                Ok(id)
-            }
-            Err(SessionError::AgentLimit { .. }) => {
-                cleanup(&spool);
-                Err(LaunchProblem::Busy)
-            }
-            Err(_) => {
-                cleanup(&spool);
-                Err(LaunchProblem::Failed)
-            }
-        }
+            .start(workspace_id, launch, 24, 80, |_| false);
+        followed.after_start(&self.terminals, started.as_ref().ok().copied());
+        started.map_err(|e| match e {
+            SessionError::AgentLimit { .. } => LaunchProblem::Busy,
+            _ => LaunchProblem::Failed,
+        })
     }
 
     fn success_exit_codes(&self, _workspace_id: &str, agent_id: &str) -> Vec<u32> {

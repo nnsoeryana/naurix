@@ -104,3 +104,92 @@ fn follower_reads_each_line_once_including_subagents_and_survives_junk() {
     assert_eq!(f.poll()[0].message_id, "sub");
     let _ = std::fs::remove_dir_all(d);
 }
+
+fn args(a: &[&str]) -> Vec<String> {
+    a.iter().map(|s| s.to_string()).collect()
+}
+
+#[cfg(unix)]
+#[test]
+fn only_claude_adds_a_session_id_and_never_over_an_existing_choice() {
+    let claude = naurix_core::agents::adapter_for("claude-code").unwrap();
+    assert_eq!(
+        claude.usage_args(&[]),
+        Some(args(&[
+            "--session-id",
+            naurix_core::usage::LOG_ID_PLACEHOLDER
+        ]))
+    );
+    for own in [
+        "--session-id",
+        "--resume",
+        "-r",
+        "--continue",
+        "-c",
+        "--resume=x",
+    ] {
+        assert_eq!(claude.usage_args(&args(&[own])), None, "{own}");
+    }
+    assert!(Db::open_in_memory()
+        .map(|db| naurix_core::settings::get(&db)
+            .unwrap()
+            .agents
+            .usage_tracking
+            .is_empty())
+        .unwrap());
+}
+
+#[test]
+fn log_id_replaces_the_placeholder_and_is_unique() {
+    let a = args(&["--session-id", naurix_core::usage::LOG_ID_PLACEHOLDER]);
+    let (bound, id) = naurix_core::usage::bind_log_id(&a);
+    let id = id.unwrap();
+    assert_eq!(bound[1], id);
+    assert_eq!(
+        id.split('-').map(str::len).collect::<Vec<_>>(),
+        [8, 4, 4, 4, 12]
+    );
+    assert_ne!(Some(id), naurix_core::usage::bind_log_id(&a).1);
+    assert_eq!(
+        naurix_core::usage::bind_log_id(&args(&["x"])),
+        (args(&["x"]), None)
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_running_session_stores_usage_written_just_before_it_exits() {
+    use naurix_core::session::{SessionLaunch, SessionManager};
+    let d = temp("watch");
+    let db = std::sync::Arc::new(Db::open_in_memory().unwrap());
+    let ws = db.create_workspace(d.to_str().unwrap()).unwrap().id;
+    let hub = std::sync::Arc::new(SessionManager::new(
+        db.clone(),
+        std::time::Duration::from_secs(1),
+    ));
+    let log = d.join("proj/log.jsonl");
+    let script = format!("sleep 0.2; echo '{}' > '{}'", LINE, log.display());
+    let launch = SessionLaunch {
+        program: "/bin/sh".into(),
+        args: args(&["-c", &script]),
+        env: vec![],
+        kind: SessionKind::Agent,
+        title: "a".into(),
+        adapter_id: Some("claude-code".into()),
+        approval_id: None,
+        worktree_id: None,
+        cwd: None,
+    };
+    let id = hub.start(&ws, launch, 24, 80, |_| false).unwrap();
+    hub.watch_usage(id, LogFollower::new(d.clone(), "log".into()))
+        .unwrap();
+    for _ in 0..100 {
+        if rows(&db) == 1 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert_eq!(rows(&db), 1);
+    assert!(!hub.list()[0].record_id.is_empty());
+    let _ = std::fs::remove_dir_all(d);
+}

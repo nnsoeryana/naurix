@@ -6,12 +6,13 @@ use naurix_core::persistence::Db;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-const ALL_FEATURES: [Feature; 5] = [
+const ALL_FEATURES: [Feature; 6] = [
     Feature::PtyLaunch,
     Feature::McpConfig,
     Feature::Skills,
     Feature::StatusSignals,
     Feature::SessionResume,
+    Feature::UsageReport,
 ];
 
 fn fixture(name: &str) -> serde_json::Value {

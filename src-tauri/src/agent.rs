@@ -128,7 +128,7 @@ fn list(db: &Db, gate: &ApprovalGate) -> Result<Vec<AgentDto>, String> {
         .all()
         .map_err(err)?
         .iter()
-        .map(|a| describe(&store, gate, a, &d, &status_args_for(db, &a.id)))
+        .map(|a| describe(&store, gate, a, &d, &extra_args_for(db, &a.id)))
         .collect()
 }
 
@@ -238,13 +238,23 @@ impl From<String> for LaunchError {
 
 /// Status hooks to add to this agent's launch (ADR 0029): part of the reviewed command, so the approval
 /// covers exactly what will run. Empty unless the user opted this agent in.
-pub(crate) fn status_args_for(db: &Db, agent_id: &str) -> Vec<String> {
-    naurix_core::settings::get(db)
-        .ok()
-        .filter(|s| s.agents.status_enabled(agent_id))
-        .and_then(|_| adapter_for(agent_id))
-        .and_then(|a| a.status_args())
-        .unwrap_or_default()
+pub(crate) fn extra_args_for(db: &Db, agent_id: &str) -> Vec<String> {
+    let (Ok(settings), Some(adapter)) = (naurix_core::settings::get(db), adapter_for(agent_id))
+    else {
+        return Vec::new();
+    };
+    let mut args = Vec::new();
+    if settings.agents.status_enabled(agent_id) {
+        args.extend(adapter.status_args().unwrap_or_default());
+    }
+    if settings.agents.usage_enabled(agent_id) {
+        let own = AgentStore::new(db)
+            .get(agent_id)
+            .map(|d| d.args)
+            .unwrap_or_default();
+        args.extend(adapter.usage_args(&own).unwrap_or_default());
+    }
+    args
 }
 
 /// The launch action for this agent in this workspace, built entirely from backend data.
@@ -278,9 +288,9 @@ pub(crate) fn resolve(
     ),
     (bool, String),
 > {
-    let status_args = status_args_for(db, agent_id);
+    let extra_args = extra_args_for(db, agent_id);
     let (def, plan) = AgentStore::new(db)
-        .prepare_launch_with(agent_id, &dirs(), &status_args)
+        .prepare_launch_with(agent_id, &dirs(), &extra_args)
         .map_err(|e| {
             (
                 matches!(e, naurix_core::agents::AgentError::NotFound { .. }),
@@ -311,7 +321,7 @@ pub(crate) fn build_launch(
     approval_id: String,
     cwd: Option<PathBuf>,
     worktree_id: Option<String>,
-) -> Result<(SessionLaunch, Option<PathBuf>), String> {
+) -> Result<(SessionLaunch, Followed), String> {
     let mut env = plan.env.clone();
     if adapter(&def.id).is_some_and(|a| a.acts_on(Feature::McpConfig)) {
         env.extend(
@@ -340,6 +350,7 @@ pub(crate) fn build_launch(
     } else {
         (plan.args.clone(), None)
     };
+    let (args, log_id) = naurix_core::usage::bind_log_id(&args);
     Ok((
         SessionLaunch {
             program: plan.program.to_string_lossy().into_owned(),
@@ -352,8 +363,32 @@ pub(crate) fn build_launch(
             worktree_id,
             cwd,
         },
-        spool,
+        Followed { spool, log_id },
     ))
+}
+
+/// Files to follow once the session has started.
+pub(crate) struct Followed {
+    spool: Option<PathBuf>,
+    log_id: Option<String>,
+}
+
+impl Followed {
+    pub(crate) fn after_start(self, terminals: &SharedTerminals, started: Option<SessionId>) {
+        if let Some(sp) = self.spool {
+            if !started.is_some_and(|id| terminals.watch_status(id, sp.clone()).is_ok()) {
+                let _ = std::fs::remove_file(&sp);
+            }
+        }
+        if let (Some(id), Some(log_id)) = (started, self.log_id) {
+            let follower = naurix_core::usage::follow::LogFollower::new(
+                naurix_core::platform::claude_projects_dir(),
+                log_id,
+            );
+            // Without the follower the session runs and shows "Not reported".
+            let _ = terminals.watch_usage(id, follower);
+        }
+    }
 }
 
 /// Decide where a worktree for this launch would go (changes nothing) and the approval it needs.
@@ -495,7 +530,7 @@ pub async fn agent_launch(
             (Some(std::path::PathBuf::from(&rec.path)), Some(rec.id))
         }
     };
-    let (launch, spool) = build_launch(
+    let (launch, followed) = build_launch(
         &db,
         &secrets,
         &dir.0,
@@ -515,14 +550,10 @@ pub async fn agent_launch(
         on_output,
         on_exit,
     );
-    if let Some(sp) = spool {
-        match &started {
-            Ok(id) if terminals.watch_status(SessionId(*id), sp.clone()).is_ok() => {}
-            _ => {
-                let _ = std::fs::remove_file(&sp);
-            }
-        }
-    }
+    followed.after_start(
+        terminals.inner(),
+        started.as_ref().ok().map(|id| SessionId(*id)),
+    );
     started.map_err(|e| match cwd {
         // The worktree was created but the agent could not start. It is not removed automatically
         // (removal is a Git change that needs its own approval), so say where it is.
@@ -548,7 +579,7 @@ pub async fn agent_version(
     let (db, gate) = (db.inner().clone(), gate.inner().clone());
     tauri::async_runtime::spawn_blocking(move || {
         AgentStore::new(&db)
-            .version_if_approved_with(&id, &dirs(), &gate, &status_args_for(&db, &id))
+            .version_if_approved_with(&id, &dirs(), &gate, &extra_args_for(&db, &id))
             .map_err(err)
     })
     .await

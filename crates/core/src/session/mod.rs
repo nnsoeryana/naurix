@@ -17,6 +17,7 @@ use crate::pty::{
     TerminateOutcome, MAX_BATCH_BYTES,
 };
 use crate::signals::{SignalKind, SpoolFollower};
+use crate::usage::{follow::LogFollower, store::UsageStore};
 use std::collections::{HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -82,6 +83,8 @@ pub struct SessionLaunch {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SessionInfo {
     pub id: SessionId,
+    /// The database id of this session, stable across restarts.
+    pub record_id: String,
     pub workspace_id: String,
     pub kind: SessionKind,
     pub title: String,
@@ -137,6 +140,7 @@ impl Output {
 
 struct Entry {
     flow: Arc<Flow>,
+    record_id: String,
     workspace_id: String,
     kind: SessionKind,
     title: String,
@@ -186,6 +190,7 @@ impl Entry {
         };
         SessionInfo {
             id,
+            record_id: self.record_id.clone(),
             workspace_id: self.workspace_id.clone(),
             kind: self.kind,
             title: self.title.clone(),
@@ -202,6 +207,8 @@ impl Entry {
         self.flow.close();
     }
 }
+
+const USAGE_POLL: Duration = Duration::from_secs(1);
 
 pub struct SessionManager {
     sup: Supervisor,
@@ -343,6 +350,7 @@ impl SessionManager {
         }
         let entry = Arc::new(Entry {
             flow: Arc::new(Flow::new()),
+            record_id: db_id.clone(),
             workspace_id: ws.id.clone(),
             kind: launch.kind,
             title,
@@ -427,6 +435,45 @@ impl SessionManager {
                     std::thread::sleep(STATUS_POLL);
                 }
                 let _ = std::fs::remove_file(&spool);
+            })
+            .map(|_| ())
+            .map_err(|e| SessionError::Thread(e.to_string()))
+    }
+
+    /// Follow the agent's usage log for session `id` (ADR 0033), storing new counts. One more read
+    /// happens after the process exits, so the last reply is not lost.
+    pub fn watch_usage(
+        self: &Arc<Self>,
+        id: SessionId,
+        mut follower: LogFollower,
+    ) -> Result<(), SessionError> {
+        let entry = self.entry(id)?;
+        let Some(agent_id) = entry.adapter_id.clone() else {
+            return Ok(());
+        };
+        let hub = self.clone();
+        std::thread::Builder::new()
+            .name(format!("usage-{id}"))
+            .spawn(move || loop {
+                let exited = entry.out.lock().unwrap().exit.is_some();
+                let mut stored = false;
+                for r in follower.poll() {
+                    // A removed project makes this fail; there is then nothing to keep.
+                    stored |= UsageStore::new(&hub.db)
+                        .upsert(&entry.record_id, &entry.workspace_id, &agent_id, &r)
+                        .is_ok();
+                }
+                if stored {
+                    hub.events.publish(Event::UsageChanged {
+                        session: id,
+                        record_id: entry.record_id.clone(),
+                        workspace_id: entry.workspace_id.clone(),
+                    });
+                }
+                if exited {
+                    break;
+                }
+                std::thread::sleep(USAGE_POLL);
             })
             .map(|_| ())
             .map_err(|e| SessionError::Thread(e.to_string()))

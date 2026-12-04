@@ -15,6 +15,7 @@ pub enum Feature {
     Skills,
     StatusSignals,
     SessionResume,
+    UsageReport,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -146,6 +147,11 @@ pub static CLAUDE_CODE: AdapterInfo = AdapterInfo {
             level: Level::Verified { evidence: "Run against Claude Code 2.1.329 on 2026-11-23 with hooks injected per launch through `--settings` (ADR 0029): `UserPromptSubmit`, `PostToolUse` (working), `PermissionRequest` (awaiting approval, with `--permission-mode default`), `Notification` matcher `idle_prompt` (about a minute after a turn) and `Stop` (turn done) all fired in the interactive TUI, `UserPromptSubmit`, `PermissionRequest` and `Stop` also with `-p`; hooks from `--settings` run alongside the project's own." },
             detail: "Opt-in per agent (Settings). Hooks come from `--settings` for that launch only; the user's settings.json is never written. Each hook appends one fixed word to a private file and never reads the payload (which contains prompts, answers and tool input). Not verified: a refused approval, hook failure or timeout, the cost per tool call, Windows and Linux. Only on Unix for now (the hook command is a shell `printf`).",
         },
+        CapabilityInfo {
+            feature: Feature::UsageReport,
+            level: Level::Verified { evidence: "Claude Code 2.1.336 on 2026-12-04, `claude -p`: `--session-id` names the session log, which carries token counts per reply (ADR 0033)." },
+            detail: "Opt-in per agent (Settings). Naurix reads that session's log and keeps only counts, model, time and ids. Not verified: `/clear`, the interactive TUI, other versions and platforms. Compaction cost is not counted.",
+        },
         doc(Feature::SessionResume, "https://code.claude.com/docs/en/cli-reference", "`--continue`/`-c` and `--resume`/`-r`."),
     ],
     config_paths: &[
@@ -167,6 +173,7 @@ pub static CODEX: AdapterInfo = AdapterInfo {
         accepted(Feature::Skills, "https://learn.chatgpt.com/docs/build-skills", "`~/.agents/skills` and `.agents/skills` (`SKILL.md` with `name` and `description`); enable/disable with `[[skills.config]]` in config.toml."),
         doc(Feature::StatusSignals, "https://learn.chatgpt.com/docs/config-file/config-reference", "`[hooks]` events include `PermissionRequest` and `Stop` (needs `features.hooks`). The `notify` payload is not described on the reference page."),
         none(Feature::SessionResume, "not researched"),
+        none(Feature::UsageReport, "not verified"),
     ],
     config_paths: &[
         ConfigPath { purpose: "mcp", scope: Scope::User, path: "~/.codex/config.toml" },
@@ -186,6 +193,7 @@ pub static GEMINI_CLI: AdapterInfo = AdapterInfo {
         none(Feature::Skills, "not researched for Gemini CLI itself"),
         none(Feature::StatusSignals, "no documented signal found"),
         none(Feature::SessionResume, "not researched"),
+        none(Feature::UsageReport, "not verified"),
     ],
     config_paths: &[
         ConfigPath { purpose: "mcp", scope: Scope::User, path: "~/.gemini/settings.json" },
@@ -203,6 +211,7 @@ pub static ANTIGRAVITY_CLI: AdapterInfo = AdapterInfo {
         accepted(Feature::Skills, "https://antigravity.google/docs/cli/gcli-migration", "`~/.gemini/skills/`, `~/.gemini/antigravity-cli/skills/` and `.agents/skills/`."),
         none(Feature::StatusSignals, "hooks are mentioned, but no event documentation was read"),
         none(Feature::SessionResume, "not researched"),
+        none(Feature::UsageReport, "not verified"),
     ],
     config_paths: &[
         ConfigPath { purpose: "mcp", scope: Scope::User, path: "~/.gemini/config/mcp_config.json" },
@@ -226,6 +235,7 @@ pub static OPENCODE: AdapterInfo = AdapterInfo {
         accepted(Feature::Skills, "https://opencode.ai/docs/skills/", "`~/.config/opencode/skills`, `.opencode/skills`; it also reads `~/.claude/skills`, `.claude/skills`, `~/.agents/skills` and `.agents/skills`."),
         doc(Feature::StatusSignals, "https://opencode.ai/docs/server/", "`opencode serve` exposes `GET /api/event` with `session.idle`, `session.status`, `permission.asked` (documented as experimental/volatile). The installed CLI has `serve` and `attach`, but the event stream was not exercised."),
         none(Feature::SessionResume, "not researched"),
+        none(Feature::UsageReport, "not verified"),
     ],
     config_paths: &[
         ConfigPath { purpose: "mcp", scope: Scope::User, path: "~/.config/opencode/opencode.jsonc" },

@@ -270,6 +270,15 @@ pub fn kill_process_tree(pid: u32) {
     }
 }
 
+/// Where Claude Code keeps its session logs (ADR 0033).
+pub fn claude_projects_dir() -> PathBuf {
+    std::env::var_os("CLAUDE_CONFIG_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home_dir_or_empty().join(".claude"))
+        .join("projects")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

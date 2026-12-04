@@ -152,6 +152,8 @@ pub struct Agents {
     pub max_concurrent: u8,
     /// Ids of agents the user allowed to report their status (ADR 0029). Off for everyone by default.
     pub status_signals: Vec<String>,
+    /// Ids of agents whose token usage Naurix may read (ADR 0033). Off for everyone by default.
+    pub usage_tracking: Vec<String>,
 }
 
 /// Agents that can report status: only those whose adapter has a Verified capability.
@@ -159,7 +161,16 @@ pub fn supports_status(id: &str) -> bool {
     crate::agents::adapter_for(id).is_some_and(|a| a.status_args().is_some())
 }
 
+/// Agents whose usage can be read: only those whose adapter has a Verified capability.
+pub fn supports_usage(id: &str) -> bool {
+    crate::agents::adapter_for(id).is_some_and(|a| a.usage_args(&[]).is_some())
+}
+
 impl Agents {
+    pub fn usage_enabled(&self, id: &str) -> bool {
+        self.usage_tracking.iter().any(|a| a == id) && supports_usage(id)
+    }
+
     /// Whether the user opted `id` in and it can report status here.
     pub fn status_enabled(&self, id: &str) -> bool {
         self.status_signals.iter().any(|a| a == id) && supports_status(id)
@@ -171,6 +182,7 @@ impl Default for Agents {
         Self {
             max_concurrent: AGENTS_DEFAULT,
             status_signals: Vec::new(),
+            usage_tracking: Vec::new(),
         }
     }
 }
@@ -247,6 +259,16 @@ pub fn validate(s: &Settings) -> Result<Settings, DbError> {
     }
     s.agents.status_signals.sort();
     s.agents.status_signals.dedup();
+    if let Some(id) = s
+        .agents
+        .usage_tracking
+        .iter()
+        .find(|id| !supports_usage(id))
+    {
+        return bad(&format!("'{id}' cannot report its token usage."));
+    }
+    s.agents.usage_tracking.sort();
+    s.agents.usage_tracking.dedup();
     s.terminal.shell_path = match s.terminal.shell_path.as_deref().map(str::trim) {
         None | Some("") => None,
         Some(p) if is_executable_file(p) => Some(p.to_string()),
@@ -286,6 +308,7 @@ fn sanitize(mut s: Settings) -> Settings {
         s.agents.max_concurrent = AGENTS_DEFAULT;
     }
     s.agents.status_signals.retain(|id| supports_status(id));
+    s.agents.usage_tracking.retain(|id| supports_usage(id));
     s.agents.status_signals.sort();
     s.agents.status_signals.dedup();
     s.terminal.shell_path = s

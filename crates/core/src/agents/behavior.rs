@@ -63,6 +63,12 @@ pub trait AgentAdapter: Sync {
     fn status_args(&self) -> Option<Vec<String>> {
         None
     }
+
+    /// Launch arguments that let Naurix find this session's usage log (ADR 0033), given the arguments
+    /// the launch already has. Callers must also have the user's opt-in.
+    fn usage_args(&self, _existing: &[String]) -> Option<Vec<String>> {
+        None
+    }
 }
 
 struct ClaudeCode;
@@ -81,6 +87,17 @@ impl AgentAdapter for ClaudeCode {
             vec![
                 "--settings".to_string(),
                 crate::signals::claude_hook_settings(),
+            ]
+        })
+    }
+    fn usage_args(&self, existing: &[String]) -> Option<Vec<String>> {
+        (cfg!(unix)
+            && self.info().acts_on(Feature::UsageReport)
+            && !crate::usage::chooses_session(existing))
+        .then(|| {
+            vec![
+                "--session-id".to_string(),
+                crate::usage::LOG_ID_PLACEHOLDER.to_string(),
             ]
         })
     }

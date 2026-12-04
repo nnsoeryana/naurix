@@ -180,6 +180,7 @@ pub async fn terminal_has_foreground_job(
 #[serde(rename_all = "camelCase")]
 pub struct SessionDto {
     id: u64,
+    record_id: String,
     workspace_id: String,
     kind: &'static str,
     title: String,
@@ -221,6 +222,7 @@ pub async fn session_list(
                 SessionKind::Terminal => "terminal",
                 SessionKind::Agent => "agent",
             },
+            record_id: i.record_id,
             title: i.title,
             adapter_id: i.adapter_id,
             started_at: i.started_at,
