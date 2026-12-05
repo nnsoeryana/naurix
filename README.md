@@ -315,7 +315,7 @@ Tokens live in `src/index.css`; the terminal palette in `src/features/terminal/t
 
 ## Documents
 
-[Product Vision](docs/PRODUCT_VISION.md) · [PRD](docs/PRD.md) · [Technical Design](docs/TECHNICAL_DESIGN.md) · [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) · [Performance & Compatibility](docs/PERFORMANCE_AND_COMPATIBILITY.md) · [ADRs](docs/adr/README.md) · [Frontend assessment playbook](docs/ASSESSMENT_PLAYBOOK.md) · [Agent instructions](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[User manual: Workflows, Memory, Security](docs/user-guide/README.md) · [Product Vision](docs/PRODUCT_VISION.md) · [PRD](docs/PRD.md) · [Technical Design](docs/TECHNICAL_DESIGN.md) · [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) · [Performance & Compatibility](docs/PERFORMANCE_AND_COMPATIBILITY.md) · [ADRs](docs/adr/README.md) · [Frontend assessment playbook](docs/ASSESSMENT_PLAYBOOK.md) · [Agent instructions](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Principles
 
