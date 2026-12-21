@@ -24,10 +24,12 @@ export const workspaceApi = {
   rename: (id: string, name: string) => invoke<Workspace>("workspace_rename", { id, name }),
   open: (id: string) => invoke<void>("workspace_open", { id }),
   remove: (id: string) => invoke<void>("workspace_remove", { id }),
+  /** Point a workspace at the folder it was moved to (ADR 0034); the id is kept. */
+  relink: (id: string, path: string) => invoke<Workspace>("workspace_relink", { id, path }),
   recentSessions: (workspaceId: string) => invoke<SessionRecord[]>("session_recent", { workspaceId }),
   /** Native folder picker; resolves to null if the user cancels. */
-  pickFolder: async (): Promise<string | null> => {
-    const r = await open({ directory: true, multiple: false, title: "Open project folder" });
+  pickFolder: async (title = "Open project folder"): Promise<string | null> => {
+    const r = await open({ directory: true, multiple: false, title });
     return typeof r === "string" ? r : null;
   },
 };

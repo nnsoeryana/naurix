@@ -1,4 +1,5 @@
 import { PriceSettings } from "../usage/PriceSettings";
+import { StorageSettings } from "../storage/StorageSettings";
 import { ApprovalsPanel } from "../approvals/ApprovalsPanel";
 import { OrphanWorktrees } from "../worktrees/OrphanWorktrees";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -7,7 +8,7 @@ import { agentApi, type AgentInfo } from "../agents/api";
 import { AppearanceSettings } from "../appearance/AppearanceSettings";
 import { AGENTS_MAX, AGENTS_MIN, FONT_MAX, FONT_MIN, SCROLLBACK_MAX, SCROLLBACK_MIN, SCROLLBACK_PRESETS, settingsApi, type PerfSnapshot, type SecurityInfo, type Settings } from "./api";
 
-const SECTIONS = ["General", "Appearance", "Terminal", "AI Agents", "MCP Integrations", "Agent Skills", "Performance", "Security"] as const;
+const SECTIONS = ["General", "Appearance", "Terminal", "AI Agents", "MCP Integrations", "Agent Skills", "Storage", "Performance", "Security"] as const;
 type Section = (typeof SECTIONS)[number];
 
 const field = "rounded border border-line bg-midnight px-2 py-1 text-sm outline-none focus:border-purple";
@@ -119,6 +120,8 @@ export function SettingsView() {
             </Row>
           </>
         )}
+
+        {section === "Storage" && <StorageSettings />}
 
         {section === "AI Agents" && (
           <>

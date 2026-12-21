@@ -270,6 +270,28 @@ pub fn kill_process_tree(pid: u32) {
     }
 }
 
+/// Bytes available to the current user on the volume holding `path`. Unix: `statvfs`. Elsewhere `None`
+/// (not validated yet, ADR 0021); callers then skip the check and rely on the write failing cleanly.
+pub fn free_space(path: &Path) -> Option<u64> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let c = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statvfs(c.as_ptr(), &mut st) } != 0 {
+            return None;
+        }
+        #[allow(clippy::useless_conversion)]
+        let (avail, frsize) = (u64::from(st.f_bavail), u64::from(st.f_frsize));
+        avail.checked_mul(frsize)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
+}
+
 /// Where Claude Code keeps its session logs (ADR 0033).
 pub fn claude_projects_dir() -> PathBuf {
     std::env::var_os("CLAUDE_CONFIG_DIR")
@@ -296,6 +318,12 @@ mod tests {
         assert!(is_absolute_str("/usr/bin"));
         #[cfg(windows)]
         assert!(is_absolute_str("C:\\Windows"));
+    }
+
+    #[test]
+    fn free_space_is_reported_on_unix() {
+        let free = free_space(&std::env::temp_dir());
+        assert_eq!(free.is_some_and(|b| b > 0), cfg!(unix));
     }
 
     #[test]

@@ -76,6 +76,17 @@ pub async fn workspace_open(db: State<'_, Arc<Db>>, id: String) -> Result<(), St
     db.touch_workspace(&id).map_err(err)
 }
 
+/// Point a workspace whose folder moved at its new folder (ADR 0034 §4). The id, and everything that
+/// belongs to the workspace, is kept.
+#[tauri::command]
+pub async fn workspace_relink(
+    db: State<'_, Arc<Db>>,
+    id: String,
+    path: String,
+) -> Result<WorkspaceDto, String> {
+    db.relink_workspace(&id, &path).map(dto).map_err(err)
+}
+
 /// Remove a workspace from the app. Stops its sessions; never deletes project files.
 #[tauri::command]
 pub async fn workspace_remove(

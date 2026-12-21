@@ -38,3 +38,4 @@ Format: Context → Decision → Consequences. Status: Proposed | Accepted | Sup
 | [0031](0031-project-memory.md) | Opt-in project memory (orchestration stage 9) | Accepted (implemented; export dialog and real-agent checks pending) |
 | [0032](0032-security-suite.md) | Security Suite: reviewed reports, never stored findings | Proposed (implemented except the offensive approval class; visual check pending) |
 | [0033](0033-usage-tracking.md) | Token usage from the Claude Code session log | Proposed |
+| [0034](0034-knowledge-storage-foundation.md) | Knowledge storage foundation (M1) | Accepted (implemented; manual dialog and external-drive checks pending) |

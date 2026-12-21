@@ -94,6 +94,8 @@ type State = {
   openWorkspace: (id: string) => void;
   removeWorkspaceWithConfirm: (id: string) => void;
   renameWorkspaceWithPrompt: (id: string) => void;
+  /** Point a workspace whose folder moved at its new folder; its id and history are kept (ADR 0034). */
+  relinkWorkspace: (id: string) => Promise<void>;
   newTab: () => void;
   splitActive: (dir: SplitDir) => void;
   splitPaneAt: (paneId: string, dir: SplitDir, placement: Placement) => void;
@@ -374,6 +376,17 @@ export const useStore = create<State>()((set, get) => {
         set((s) => ({ workspaces: s.workspaces.some((x) => x.id === w.id) ? s.workspaces : [w, ...s.workspaces], activeWorkspaceId: w.id }));
         workspaceApi.open(w.id).catch(() => {});
         loadPrevious(w.id);
+      } catch (e) {
+        fail(e);
+      }
+    },
+
+    relinkWorkspace: async (id) => {
+      try {
+        const path = await workspaceApi.pickFolder("Locate the moved project folder");
+        if (!path) return;
+        const u = await workspaceApi.relink(id, path);
+        set((s) => ({ workspaces: s.workspaces.map((x) => (x.id === id ? u : x)), notice: null }));
       } catch (e) {
         fail(e);
       }

@@ -4,6 +4,7 @@ pub mod agents;
 pub mod approval;
 pub mod credential;
 pub mod events;
+pub mod fsutil;
 pub mod git;
 pub mod mcp;
 pub mod memory;
@@ -15,6 +16,7 @@ pub mod session;
 pub mod settings;
 pub mod signals;
 pub mod skills;
+pub mod storage;
 pub mod usage;
 pub mod workflow;
 

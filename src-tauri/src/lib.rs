@@ -11,6 +11,7 @@ mod memory;
 mod security;
 mod settings;
 mod skills;
+mod storage;
 mod terminal;
 mod usage;
 mod workflow;
@@ -132,6 +133,14 @@ fn init(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let engine_gate = gate.clone();
     app.manage(gate);
     app.manage(mcp::DataDir(dir.clone()));
+    // Knowledge root (ADR 0034). Resolving it never creates a configured folder, so an unplugged drive
+    // cannot stop the app from starting; a move interrupted by a crash is rolled back here.
+    let storage: storage::SharedStorage = Arc::new(naurix_core::storage::StorageManager::new(
+        db.clone(),
+        dir.clone(),
+    ));
+    storage.recover();
+    app.manage(storage);
     // Half-finished downloads from a previous run are never reused.
     let skills = naurix_core::skills::SkillStore::new(&db, &dir);
     skills.cleanup_staging();
@@ -209,6 +218,10 @@ pub fn run() {
             workspace::workspace_rename,
             workspace::workspace_open,
             workspace::workspace_remove,
+            workspace::workspace_relink,
+            storage::storage_status,
+            storage::storage_move,
+            storage::storage_use_default,
             workspace::session_recent,
             usage::usage_report,
             usage::usage_prices,

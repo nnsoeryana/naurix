@@ -381,21 +381,8 @@ impl SyncPlan {
 }
 
 fn write_atomic(path: &Path, text: &str, like: Option<&Path>) -> Result<(), McpError> {
-    let dir = path
-        .parent()
-        .ok_or_else(|| McpError::Sync("no parent folder".into()))?;
-    std::fs::create_dir_all(dir).map_err(|e| McpError::Sync(e.to_string()))?;
-    let tmp = dir.join(format!(".naurix-tmp-{}", new_id()));
-    std::fs::write(&tmp, text).map_err(|e| McpError::Sync(e.to_string()))?;
-    if let Some(src) = like {
-        if let Ok(m) = std::fs::metadata(src) {
-            let _ = std::fs::set_permissions(&tmp, m.permissions());
-        }
-    }
-    std::fs::rename(&tmp, path).map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
-        McpError::Sync(e.to_string())
-    })
+    crate::fsutil::write_atomic(path, text.as_bytes(), like)
+        .map_err(|e| McpError::Sync(e.to_string()))
 }
 
 /// Apply a plan the user approved. The plan is recomputed and must match `plan_hash`; the original

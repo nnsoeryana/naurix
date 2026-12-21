@@ -18,6 +18,7 @@ export function Sidebar() {
   const add = useStore((s) => s.addWorkspace);
   const remove = useStore((s) => s.removeWorkspaceWithConfirm);
   const rename = useStore((s) => s.renameWorkspaceWithPrompt);
+  const relink = useStore((s) => s.relinkWorkspace);
 
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-sidebar">
@@ -48,6 +49,9 @@ export function Sidebar() {
                     <span className="truncate">{w.name}</span>
                   </div>
                 </button>
+                {!w.available && (
+                  <button aria-label={`Locate the folder of ${w.name}`} title="Folder moved? Locate it to keep this project's history" className="rounded p-1 text-warning hover:bg-line hover:text-cloud" onClick={() => void relink(w.id)}><IconFolder /></button>
+                )}
                 <span className="invisible flex gap-0.5 group-hover:visible">
                   <button aria-label={`Rename ${w.name}`} className="rounded p-1 text-faint hover:bg-line hover:text-cloud" onClick={() => rename(w.id)}><IconPencil /></button>
                   <button aria-label={`Remove ${w.name}`} className="rounded p-1 text-faint hover:bg-line hover:text-cloud" onClick={() => remove(w.id)}><IconClose /></button>

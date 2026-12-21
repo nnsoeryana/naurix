@@ -124,6 +124,8 @@ Priority definitions:
 | DATA-004 | P0 | Honest restart recovery | On restart of the application process, mark prior process sessions as interrupted/not reattachable. A webview reload or window close is not a restart and must not end sessions once SES-001/SES-002 are implemented (ADR 0022) |
 | DATA-005 | P0 | Handle missing project directory | Show unavailable workspace and allow user to locate or remove it |
 | DATA-006 | P1 | Configurable scrollback persistence | Only after explicit opt-in and security review |
+| DATA-007 | P1 | Relocatable knowledge folder (ADR 0034) | Knowledge files live in a folder outside every project, by default `<app data>/knowledge`. The user can move it (for example to an external drive): Naurix copies, verifies each file by SHA-256 and only then switches; the old folder is never deleted automatically; an interrupted move is rolled back at the next start. A configured folder that is missing is reported as unavailable and is never recreated; terminals and agents keep working. The database and the app's own folders never move |
+| DATA-008 | P1 | Relink a moved workspace (ADR 0034) | A workspace whose folder moved can be pointed at the new folder; its id and everything that belongs to it are kept. A folder that is already another workspace is refused |
 
 **MVP recovery contract:** persist metadata, not process memory. The application must not imply that a process survived an application quit. On application quit, child processes are terminated gracefully (ADR 0022); this is tested and documented. There is no background daemon, so nothing outlives the Naurix process.
 

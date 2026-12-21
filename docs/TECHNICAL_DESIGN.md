@@ -383,6 +383,15 @@ Implementation notes:
 - Consider storing workspace paths as local absolute paths; handle missing or moved folders.
 - Avoid storing sensitive custom-agent environment values in plaintext. Prefer OS keychain integration if secret persistence becomes necessary; MVP can avoid secret storage.
 
+### Knowledge storage root (ADR 0034)
+The app home (`app_data_dir()`, `dev.naurix.app`) holds `naurix.db` and the operational folders (`skills/`, `worktrees/`, `signals/`, `mcp-backups/`) and never moves, because absolute paths into it are recorded in the database, in agent folders (skill links) and in Git (`.git/worktrees`). Knowledge files have their own root, resolved by `core::storage::StorageManager`:
+- Default `<app home>/knowledge`, created on first use; a configured root is the setting `storage.root` (`{ path, rootId }`) and is never created automatically. A root is identified by `.naurix-storage.json` (`format`, `rootId`, `createdAt`).
+- States: `ready`, `uninitialized`, `unavailable`, `read_only`, `not_naurix`, `migrating`.
+- Layout: `workspaces/<workspace id>/{manifest.json, knowledge/}` and `global/knowledge/`, created lazily and private to the user. The manifest holds no absolute path.
+- Moving (`migrate`): preflight (absolute, empty folder, not inside/containing the current root, not in a Git repository or workspace, writable, enough free space, no symbolic links), a `storage_migrations` journal row (migration 9), a `.lock` in the source root, copy into `.naurix-incoming-<id>`, SHA-256 verification, rename into place, marker last, then one SQLite transaction switches the setting and closes the journal. `recover()` at startup cleans up an unfinished move; the old root stays in use.
+- Shared helpers: `core::fsutil` (`write_atomic`, `sha256_file`, `walk`) and `platform::free_space` (unix `statvfs`; `None` elsewhere).
+- Commands: `storage_status`, `storage_move` and `storage_use_default` (the backend opens the folder dialog; progress over a `Channel`), `workspace_relink`.
+
 ## 9a. MCP integration architecture (ADR 0003, 0004)
 
 ```text

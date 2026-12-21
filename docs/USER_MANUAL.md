@@ -132,7 +132,7 @@ Kodenya ada tetapi **belum divalidasi di perangkat nyata**, jadi anggap eksperim
 ### Workspace
 - **Open folder…** menambah proyek. **Rename workspace…** dan **Remove workspace…** ada di command palette.
 - **Menghapus workspace tidak menghapus file proyekmu.**
-- Bila folder proyek hilang, Naurix menampilkan peringatan "Folder not found" dan menawarkan untuk menghapus workspace-nya.
+- Bila folder proyek hilang, Naurix menampilkan peringatan "Folder not found". Kalau foldernya hanya dipindah, klik ikon folder kuning di samping namanya lalu pilih lokasi barunya: riwayat, Memory, dan workflow proyek itu tetap terbawa. Kalau tidak, hapus workspace-nya.
 
 ### Tab dan pane
 - **⌘T** tab baru. **⌘W** menutup pane (menutup tab bila itu pane terakhir).
@@ -429,6 +429,7 @@ Tekan **⌘,** atau pilih **Settings**. Perubahan divalidasi backend, berlaku se
 | **AI Agents** | **Agents running at once** (1–16), **Show what … is doing** per agent (bagian 8), dan **Add or edit custom agents…** |
 | **MCP Integrations** | Ringkasan server dan secret, tombol **Open MCP integrations** |
 | **Agent Skills** | Ringkasan skill terpasang, tombol **Open agent skills** |
+| **Storage** | Lokasi folder knowledge dan statusnya. **Move to another folder…** memindahkannya, misalnya ke SSD eksternal: Naurix menyalin, memeriksa setiap file, baru kemudian beralih. Folder lama tidak dihapus. **Use the default folder** kembali ke lokasi bawaan. Bila drive eksternal tidak terpasang, statusnya "Not available" dan terminal serta agent tetap berjalan |
 | **Performance** | **Terminal renderer** (DOM bawaan, WebGL eksperimental), scrollback, **Blink the cursor** (mematikannya menurunkan CPU saat idle), dan **Memory now** |
 | **Security** | Telemetry (tidak ada), Network (hanya atas permintaan), lokasi data, credential store, **MCP approvals**, **Agent launch approvals**, **Worktrees left behind**, **Trusted Git repositories** |
 
@@ -477,6 +478,8 @@ Lokasi data di macOS:
 ~/Library/Application Support/dev.naurix.app/naurix.db     # database SQLite
 rm -rf ~/Library/Application\ Support/dev.naurix.app        # reset semuanya
 ```
+
+Folder knowledge ada di `~/Library/Application Support/dev.naurix.app/knowledge` kecuali kamu memindahkannya (Settings, Storage). Saat ini isinya hanya struktur folder; belum ada isi knowledge yang disimpan.
 
 Menjalankan perintah `rm -rf` di atas menghapus semua workspace, pengaturan, catatan Memory, dan definisi. Secret di Keychain tidak terhapus oleh perintah itu.
 

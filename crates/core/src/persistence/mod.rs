@@ -278,6 +278,19 @@ const MIGRATIONS: &[&str] = &[
      );
      CREATE INDEX usage_by_workspace ON usage_events(workspace_id, at);
      CREATE INDEX usage_by_time ON usage_events(at);",
+    // 9: knowledge storage root moves (ADR 0034). A journal so an interrupted move is recovered at the
+    // next start. Paths, a state, counts and a fixed-vocabulary error only; no file content.
+    "CREATE TABLE storage_migrations (
+       id TEXT PRIMARY KEY,
+       source TEXT NOT NULL,
+       destination TEXT NOT NULL,
+       state TEXT NOT NULL,
+       files_total INTEGER NOT NULL DEFAULT 0,
+       bytes_total INTEGER NOT NULL DEFAULT 0,
+       error TEXT,
+       started_at TEXT NOT NULL,
+       finished_at TEXT
+     );",
 ];
 
 pub struct Db {
@@ -377,6 +390,28 @@ impl Db {
             return Err(DbError::NotFound);
         }
         Ok(())
+    }
+
+    /// Point an existing workspace at a folder it was moved to (ADR 0034 §4). The id, and so everything
+    /// that belongs to the workspace, is kept. The folder is validated like a new workspace and must not
+    /// already be another workspace.
+    pub fn relink_workspace(&self, id: &str, root: &str) -> Result<Workspace, DbError> {
+        let root = validate_root(root)?;
+        let root_str = root.to_string_lossy().into_owned();
+        self.workspace(id)?;
+        if let Some(other) = self.workspace_by_path(&root_str)? {
+            if other.id != id {
+                return Err(DbError::Invalid(format!(
+                    "That folder is already the workspace \"{}\".",
+                    other.name
+                )));
+            }
+        }
+        self.c().execute(
+            "UPDATE workspaces SET root_path = ?1, updated_at = ?2 WHERE id = ?3",
+            params![root_str, iso8601_utc_now(), id],
+        )?;
+        self.workspace(id)
     }
 
     /// Remove the workspace record and its session metadata. Never touches project files.

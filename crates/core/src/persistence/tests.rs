@@ -175,6 +175,7 @@ fn schema_has_no_place_for_terminal_content() {
         "mcp_sync_runs",
         "skills",
         "skill_links",
+        "storage_migrations",
     ] {
         let mut st = c.prepare(&format!("PRAGMA table_info({table})")).unwrap();
         let cols: Vec<String> = st
@@ -238,4 +239,44 @@ fn legacy_data_dir_is_migrated_once_with_its_contents() {
     );
     std::fs::remove_dir_all(base).unwrap();
     std::fs::remove_dir_all(proj).unwrap();
+}
+
+#[test]
+fn relink_keeps_the_id_and_refuses_another_workspace_folder() {
+    let db = Db::open_in_memory().unwrap();
+    let (a, b, moved) = (tmpdir("rl-a"), tmpdir("rl-b"), tmpdir("rl-moved"));
+    let wa = db.create_workspace(a.to_str().unwrap()).unwrap();
+    let wb = db.create_workspace(b.to_str().unwrap()).unwrap();
+
+    let r = db
+        .relink_workspace(&wa.id, moved.to_str().unwrap())
+        .unwrap();
+    assert_eq!(r.id, wa.id);
+    assert_eq!(
+        r.root_path,
+        std::fs::canonicalize(&moved).unwrap().to_string_lossy()
+    );
+
+    // Relinking to its own folder again is fine; to another workspace's folder is not.
+    assert!(db.relink_workspace(&wa.id, moved.to_str().unwrap()).is_ok());
+    assert!(matches!(
+        db.relink_workspace(&wa.id, b.to_str().unwrap()),
+        Err(DbError::Invalid(_))
+    ));
+    assert_eq!(
+        db.workspace(&wb.id).unwrap().root_path,
+        std::fs::canonicalize(&b).unwrap().to_string_lossy()
+    );
+
+    // A missing folder or an unknown workspace is refused.
+    assert!(db
+        .relink_workspace(&wa.id, a.join("nope").to_str().unwrap())
+        .is_err());
+    assert!(matches!(
+        db.relink_workspace("nope", moved.to_str().unwrap()),
+        Err(DbError::NotFound)
+    ));
+    for d in [a, b, moved] {
+        std::fs::remove_dir_all(d).unwrap();
+    }
 }
